@@ -1,20 +1,13 @@
-# Nobulem keyless loader
+# Nobulem loader
 
-This repository contains a direct Lua loader without Luarmor key checks.
+This repository contains the original Nobulem loader and key system.
 
 ## Usage
 
-Run the included `script.lua` directly:
+Run the included `script.lua`:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/stakerzena-collab/-nobulem-v3-main/master/loader.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/stakerzena-collab/-nobulem-v3-main/master/loader.lua?v=20261223"))()
 ```
 
-To load another raw `.lua` file, set its URL:
-
-```lua
-getgenv().NobulemScriptUrl = "https://raw.githubusercontent.com/USER/REPO/main/script.lua"
-loadstring(readfile("loader.lua"))()
-```
-
-The URL must return Lua source directly. GitHub repository pages and ZIP links are not supported.
+The loader downloads `script.lua`, which then downloads `key-system.lua` from this repository.
