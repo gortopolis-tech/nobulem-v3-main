@@ -7,7 +7,7 @@ This repository contains the original Nobulem loader and key system.
 Run the included `script.lua`:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/227358d9d6020c2015ffaf0923e07db5abea1ffa/loader.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/COMMIT_SHA/loader.lua"))()
 ```
 
 The loader downloads `script.lua`, which then downloads `key-system.lua` from this repository.
