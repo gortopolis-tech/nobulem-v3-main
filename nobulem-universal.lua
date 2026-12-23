@@ -23,9 +23,9 @@ local Config = {
     infiniteJump = false,
     fly = false,
     flySpeed = 55,
-    esp = false,
-    names = false,
-    boxes = false,
+    esp = true,
+    names = true,
+    boxes = true,
     tracers = false,
     fullbright = false,
     fov = 70,
@@ -33,11 +33,14 @@ local Config = {
     antiAfk = false,
     aimAssist = false,
     aimKey = Enum.UserInputType.MouseButton2,
+    aimPrediction = true,
+    aimProjectileSpeed = 500,
+    aimGravity = 196.2,
     aimSmooth = 0.18,
     aimFOV = 120,
     aimVisibility = false,
     aimTeamCheck = false,
-    espHealth = false,
+    espHealth = true,
     espTeamCheck = false,
     espVisibility = false,
 }
@@ -95,6 +98,24 @@ local function HasLineOfSight(target, targetCharacter)
     local result = Workspace:Raycast(Camera.CFrame.Position, direction, params)
     if not result then return true end
     return result.Instance == target or result.Instance:IsDescendantOf(targetCharacter)
+end
+
+local function PredictTarget(target, targetRoot)
+    if not Config.aimPrediction then return target.Position end
+    local origin = Camera.CFrame.Position
+    local targetPosition = target.Position
+    local velocity = targetRoot and targetRoot.AssemblyLinearVelocity or Vector3.zero
+    local speed = math.max(Config.aimProjectileSpeed, 1)
+    local gravity = math.max(Config.aimGravity, 0)
+    local time = (targetPosition - origin).Magnitude / speed
+
+    for _ = 1, 6 do
+        local predicted = targetPosition + velocity * time
+        local delta = predicted - origin
+        time = math.max(0.05, (delta.Magnitude + 0.5 * gravity * time * time) / speed)
+    end
+
+    return targetPosition + velocity * time
 end
 
 local function SetFly(enabled)
@@ -174,24 +195,26 @@ Track(RunService.RenderStepped:Connect(function()
     end
 
     if Config.aimAssist and UserInputService:IsMouseButtonPressed(Config.aimKey) then
-        local best, bestDistance = nil, math.huge
+        local bestPosition, bestDistance = nil, math.huge
         local center = Camera.ViewportSize * 0.5
         for _, player in ipairs(Players:GetPlayers()) do
             if player ~= LocalPlayer
                 and (not Config.aimTeamCheck or not IsFriendly(player)) then
                 local target = player.Character and player.Character:FindFirstChild("Head")
-                if target then
-                    local point, visible = Camera:WorldToViewportPoint(target.Position)
+                local targetRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                if target and targetRoot then
+                    local aimPosition = PredictTarget(target, targetRoot)
+                    local point, visible = Camera:WorldToViewportPoint(aimPosition)
                     local distance = (Vector2.new(point.X, point.Y) - center).Magnitude
                     local lineOfSight = not Config.aimVisibility or HasLineOfSight(target, player.Character)
                     if visible and point.Z > 0 and distance <= Config.aimFOV and lineOfSight and distance < bestDistance then
-                        best, bestDistance = target, distance
+                        bestPosition, bestDistance = aimPosition, distance
                     end
                 end
             end
         end
-        if best then
-            local desired = CFrame.new(Camera.CFrame.Position, best.Position)
+        if bestPosition then
+            local desired = CFrame.new(Camera.CFrame.Position, bestPosition)
             Camera.CFrame = Camera.CFrame:Lerp(desired, Config.aimSmooth)
         end
     end
@@ -357,7 +380,29 @@ local function Toggle(page, title, description, order, callback)
     }, button)
     New("UICorner", { CornerRadius = UDim.new(1, 0) }, knob)
 
-    local enabled = false
+    local toggleKeys = {
+        ["SPEED"] = "speed",
+        ["JUMP"] = "jump",
+        ["NOCLIP"] = "noclip",
+        ["INFINITE JUMP"] = "infiniteJump",
+        ["FLY"] = "fly",
+        ["ESP"] = "esp",
+        ["NAMES"] = "names",
+        ["BOXES"] = "boxes",
+        ["TRACERS"] = "tracers",
+        ["FULLBRIGHT"] = "fullbright",
+        ["AIM ASSIST"] = "aimAssist",
+        ["AIM PREDICT"] = "aimPrediction",
+        ["AIM VISIBILITY"] = "aimVisibility",
+        ["AIM TEAM CHECK"] = "aimTeamCheck",
+        ["ESP HEALTH"] = "espHealth",
+        ["ESP TEAM CHECK"] = "espTeamCheck",
+        ["ESP VISIBILITY"] = "espVisibility",
+        ["ANTI-AFK"] = "antiAfk",
+    }
+    local enabled = Config[toggleKeys[title]] == true
+    button.BackgroundColor3 = enabled and Color3.fromRGB(112, 84, 255) or Color3.fromRGB(49, 53, 70)
+    knob.Position = enabled and UDim2.fromOffset(25, 3) or UDim2.fromOffset(3, 3)
     button.Activated:Connect(function()
         enabled = not enabled
         callback(enabled)
@@ -461,25 +506,34 @@ end)
 Toggle(VisualPage, "AIM ASSIST", "Hold RMB to aim", 6, function(value)
     Config.aimAssist = value
 end)
-Slider(VisualPage, "AIM SMOOTH", "0.05 - 0.50", 7, 0.05, 0.50, Config.aimSmooth, function(value)
+Toggle(VisualPage, "AIM PREDICT", "Predict projectile arc", 7, function(value)
+    Config.aimPrediction = value
+end)
+Slider(VisualPage, "PROJECTILE SPEED", "100 - 2000", 8, 100, 2000, Config.aimProjectileSpeed, function(value)
+    Config.aimProjectileSpeed = value
+end)
+Slider(VisualPage, "PROJECTILE GRAVITY", "0 - 400", 9, 0, 400, Config.aimGravity, function(value)
+    Config.aimGravity = value
+end)
+Slider(VisualPage, "AIM SMOOTH", "0.05 - 0.50", 10, 0.05, 0.50, Config.aimSmooth, function(value)
     Config.aimSmooth = value
 end)
-Slider(VisualPage, "AIM FOV", "20 - 180", 8, 20, 180, Config.aimFOV, function(value)
+Slider(VisualPage, "AIM FOV", "20 - 180", 11, 20, 180, Config.aimFOV, function(value)
     Config.aimFOV = value
 end)
-Toggle(VisualPage, "AIM VISIBILITY", "Ignore targets behind walls", 9, function(value)
+Toggle(VisualPage, "AIM VISIBILITY", "Ignore targets behind walls", 12, function(value)
     Config.aimVisibility = value
 end)
-Toggle(VisualPage, "AIM TEAM CHECK", "Ignore teammates", 10, function(value)
+Toggle(VisualPage, "AIM TEAM CHECK", "Ignore teammates", 13, function(value)
     Config.aimTeamCheck = value
 end)
-Toggle(VisualPage, "ESP HEALTH", "Show health bar", 11, function(value)
+Toggle(VisualPage, "ESP HEALTH", "Show health bar", 14, function(value)
     Config.espHealth = value
 end)
-Toggle(VisualPage, "ESP TEAM CHECK", "Hide teammates", 12, function(value)
+Toggle(VisualPage, "ESP TEAM CHECK", "Hide teammates", 15, function(value)
     Config.espTeamCheck = value
 end)
-Toggle(VisualPage, "ESP VISIBILITY", "Hide behind walls", 13, function(value)
+Toggle(VisualPage, "ESP VISIBILITY", "Hide behind walls", 16, function(value)
     Config.espVisibility = value
 end)
 
@@ -585,7 +639,7 @@ Track(RunService.RenderStepped:Connect(function()
                 local rootPoint = Camera:WorldToViewportPoint(root.Position)
                 local lineOfSight = not Config.espVisibility or HasLineOfSight(head, character)
                 if visible and point.Z > 0 and lineOfSight then
-                    local scale = 1 / math.max(point.Z, 1)
+                    local scale = math.clamp(100 / math.max(point.Z, 1), 0.35, 2.5)
                     local size = Vector2.new(42 / scale, 68 / scale)
                     local healthRatio = humanoid.Health / math.max(humanoid.MaxHealth, 1)
                     local healthColor = Color3.fromHSV(math.clamp(healthRatio, 0, 1) * 0.34, 1, 1)
