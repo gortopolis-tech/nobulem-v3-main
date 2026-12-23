@@ -1,4 +1,4 @@
-﻿local Translate
+local Translate
 do
     local HttpService = game:GetService("HttpService")
     local Codes = { "en", "es", "pt-BR", "fr", "de", "it", "nl", "pl", "ru", "uk", "tr", "ar", "id", "ms", "vi", "th", "tl", "ja", "ko", "zh-CN", "zh-TW", "hi", "ro", "cs", "hu", "sv" }
