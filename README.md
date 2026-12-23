@@ -7,7 +7,7 @@ This repository contains the original Nobulem loader and key system.
 Run the universal keyless analog:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/05000ecf24b4cc5b391c0e49a29845f9f646b667/nobulem-universal.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/178da4e7d6b3e820987a0509bb33a114b16c85af/nobulem-universal.lua"))()
 ```
 
 It includes player, visuals, world and misc features. Press `Insert` to open or close it.
