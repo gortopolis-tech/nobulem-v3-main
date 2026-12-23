@@ -4,6 +4,16 @@ This repository contains the original Nobulem loader and key system.
 
 ## Usage
 
+For your own Luarmor script, use `own-luarmor-loader.lua`:
+
+```lua
+getgenv().MyLuarmorScriptId = "YOUR_32_CHARACTER_SCRIPT_ID"
+getgenv().MyLuarmorKey = "YOUR_KEY"
+loadstring(game:HttpGet("https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/main/own-luarmor-loader.lua"))()
+```
+
+The script ID must be the ID of your own Luarmor project.
+
 Run the included `script.lua`:
 
 ```lua
