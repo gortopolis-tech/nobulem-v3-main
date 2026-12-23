@@ -79,7 +79,9 @@ end
 
 local function RestoreCollision()
     for part, value in pairs(CollisionStates) do
-        if part.Parent then part.CanCollide = value end
+        if part.Parent then
+            pcall(function() part.CanCollide = value end)
+        end
     end
     table.clear(CollisionStates)
 end
@@ -155,7 +157,7 @@ end
 
 Track(LocalPlayer.CharacterAdded:Connect(function()
     task.wait()
-    RefreshCharacter()
+    pcall(RefreshCharacter)
     if Config.fly then SetFly(true) end
 end))
 
@@ -182,6 +184,7 @@ end))
 
 Track(RunService.RenderStepped:Connect(function()
     Camera = Workspace.CurrentCamera
+    if not Camera then return end
     if Config.fly and Root and BodyVelocity and BodyGyro then
         local move = Vector3.zero
         if UserInputService:IsKeyDown(Enum.KeyCode.W) then move += Camera.CFrame.LookVector end
@@ -587,8 +590,10 @@ end)
 task.spawn(function()
     while true do
         if Config.antiAfk then
-            VirtualUser:CaptureController()
-            VirtualUser:ClickButton2(Vector2.zero)
+            pcall(function()
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton2(Vector2.zero)
+            end)
         end
         task.wait(30)
     end
