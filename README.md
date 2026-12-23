@@ -4,7 +4,13 @@ This repository contains a direct Lua loader without Luarmor key checks.
 
 ## Usage
 
-Set a direct URL to a raw `.lua` file:
+Run the included `script.lua` directly:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/stakerzena-collab/-nobulem-v3-main/master/loader.lua"))()
+```
+
+To load another raw `.lua` file, set its URL:
 
 ```lua
 getgenv().NobulemScriptUrl = "https://raw.githubusercontent.com/USER/REPO/main/script.lua"
