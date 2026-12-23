@@ -362,7 +362,7 @@ if type(previousStart) == "number" and os.clock() - previousStart < 15 then
 end
 LoaderEnv.nobulem_loader_started = os.clock()
 
-local KEYSYSTEM_URL = ("https://raw.githubusercontent.com/stakerzena-collab/-nobulem-v3-main/master/key-system.lua")
+local KEYSYSTEM_URL = ("https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/main/key-system.lua")
 
 local LuarmorScriptIds = {
     WarTycoon = "450d986ceeb9678f3455712371a99053",
