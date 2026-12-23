@@ -64,6 +64,24 @@ local ESPObjects = {}
 local Connections = {}
 local Active = true
 
+local function HideESP()
+    for _, object in pairs(ESPObjects) do
+        for _, drawing in pairs(object) do
+            pcall(function() drawing.Visible = false end)
+        end
+    end
+end
+
+local function RemoveESP()
+    HideESP()
+    for _, object in pairs(ESPObjects) do
+        for _, drawing in pairs(object) do
+            pcall(function() drawing:Remove() end)
+        end
+    end
+    table.clear(ESPObjects)
+end
+
 local function Track(connection)
     table.insert(Connections, connection)
     return connection
@@ -288,12 +306,7 @@ local function DisableScript()
     if Camera then Camera.FieldOfView = OriginalCameraFOV end
     Workspace.Gravity = OriginalGravity
 
-    for _, object in pairs(ESPObjects) do
-        for _, drawing in pairs(object) do
-            pcall(function() drawing:Remove() end)
-        end
-    end
-    table.clear(ESPObjects)
+    RemoveESP()
 
     for _, connection in ipairs(Connections) do
         pcall(function() connection:Disconnect() end)
@@ -559,6 +572,7 @@ end)
 
 Toggle(VisualPage, "ESP", "Show player boxes", 1, function(value)
     Config.esp = value
+    if not value then RemoveESP() end
 end)
 Toggle(VisualPage, "NAMES", "Show player names", 2, function(value)
     Config.names = value
@@ -668,9 +682,7 @@ end)
 
 Track(RunService.RenderStepped:Connect(function()
     if not Config.esp or not Drawing then
-        for _, object in pairs(ESPObjects) do
-            for _, drawing in pairs(object) do drawing.Visible = false end
-        end
+        HideESP()
         return
     end
 
@@ -765,7 +777,12 @@ end))
 Track(Players.PlayerRemoving:Connect(function(player)
     local object = ESPObjects[player]
     if object then
-        for _, drawing in pairs(object) do drawing:Remove() end
+        for _, drawing in pairs(object) do
+            pcall(function()
+                drawing.Visible = false
+                drawing:Remove()
+            end)
+        end
         ESPObjects[player] = nil
     end
 end))
