@@ -10,7 +10,7 @@ Run the universal keyless analog:
 loadstring(game:HttpGet("https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/main/nobulem-universal.lua"))()
 ```
 
-It includes player, visuals, world and misc features. Press `RightControl` to open or close it.
+It includes player, visuals, world and misc features. Press `Insert` to open or close it.
 
 Run the keyless awesome UI:
 

@@ -33,6 +33,13 @@ local Config = {
     antiAfk = false,
     aimAssist = false,
     aimKey = Enum.UserInputType.MouseButton2,
+    aimSmooth = 0.18,
+    aimFOV = 120,
+    aimVisibility = false,
+    aimTeamCheck = false,
+    espHealth = false,
+    espTeamCheck = false,
+    espVisibility = false,
 }
 
 local Character
@@ -72,6 +79,22 @@ local function RestoreCollision()
         if part.Parent then part.CanCollide = value end
     end
     table.clear(CollisionStates)
+end
+
+local function IsFriendly(player)
+    return player.Team and LocalPlayer.Team and player.Team == LocalPlayer.Team
+end
+
+local function HasLineOfSight(target, targetCharacter)
+    if not Camera then return true end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = LocalPlayer.Character and { LocalPlayer.Character } or {}
+    params.IgnoreWater = true
+    local direction = target.Position - Camera.CFrame.Position
+    local result = Workspace:Raycast(Camera.CFrame.Position, direction, params)
+    if not result then return true end
+    return result.Instance == target or result.Instance:IsDescendantOf(targetCharacter)
 end
 
 local function SetFly(enabled)
@@ -154,25 +177,28 @@ Track(RunService.RenderStepped:Connect(function()
         local best, bestDistance = nil, math.huge
         local center = Camera.ViewportSize * 0.5
         for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer then
+            if player ~= LocalPlayer
+                and (not Config.aimTeamCheck or not IsFriendly(player)) then
                 local target = player.Character and player.Character:FindFirstChild("Head")
                 if target then
                     local point, visible = Camera:WorldToViewportPoint(target.Position)
                     local distance = (Vector2.new(point.X, point.Y) - center).Magnitude
-                    if visible and distance < bestDistance then
+                    local lineOfSight = not Config.aimVisibility or HasLineOfSight(target, player.Character)
+                    if visible and point.Z > 0 and distance <= Config.aimFOV and lineOfSight and distance < bestDistance then
                         best, bestDistance = target, distance
                     end
                 end
             end
         end
         if best then
-            Camera.CFrame = CFrame.new(Camera.CFrame.Position, best.Position)
+            local desired = CFrame.new(Camera.CFrame.Position, best.Position)
+            Camera.CFrame = Camera.CFrame:Lerp(desired, Config.aimSmooth)
         end
     end
 end))
 
 Track(UserInputService.InputBegan:Connect(function(input, processed)
-    if not processed and input.KeyCode == Enum.KeyCode.RightControl then
+    if not processed and input.KeyCode == Enum.KeyCode.Insert then
         local gui = G.NobulemUniversalGui
         if gui then gui.Enabled = not gui.Enabled end
     end
@@ -435,6 +461,27 @@ end)
 Toggle(VisualPage, "AIM ASSIST", "Hold RMB to aim", 6, function(value)
     Config.aimAssist = value
 end)
+Slider(VisualPage, "AIM SMOOTH", "0.05 - 0.50", 7, 0.05, 0.50, Config.aimSmooth, function(value)
+    Config.aimSmooth = value
+end)
+Slider(VisualPage, "AIM FOV", "20 - 180", 8, 20, 180, Config.aimFOV, function(value)
+    Config.aimFOV = value
+end)
+Toggle(VisualPage, "AIM VISIBILITY", "Ignore targets behind walls", 9, function(value)
+    Config.aimVisibility = value
+end)
+Toggle(VisualPage, "AIM TEAM CHECK", "Ignore teammates", 10, function(value)
+    Config.aimTeamCheck = value
+end)
+Toggle(VisualPage, "ESP HEALTH", "Show health bar", 11, function(value)
+    Config.espHealth = value
+end)
+Toggle(VisualPage, "ESP TEAM CHECK", "Hide teammates", 12, function(value)
+    Config.espTeamCheck = value
+end)
+Toggle(VisualPage, "ESP VISIBILITY", "Hide behind walls", 13, function(value)
+    Config.espVisibility = value
+end)
 
 Slider(WorldPage, "FOV", "50 - 120", 1, 50, 120, Config.fov, function(value)
     Config.fov = value
@@ -502,7 +549,8 @@ Track(RunService.RenderStepped:Connect(function()
     end
 
     for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer then
+        if player ~= LocalPlayer
+            and (not Config.espTeamCheck or not IsFriendly(player)) then
             local character = player.Character
             local head = character and character:FindFirstChild("Head")
             local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -514,6 +562,9 @@ Track(RunService.RenderStepped:Connect(function()
                     Name = Drawing.new("Text"),
                     Distance = Drawing.new("Text"),
                     Tracer = Drawing.new("Line"),
+                    HealthBar = Drawing.new("Line"),
+                    HealthBarOutline = Drawing.new("Line"),
+                    HealthText = Drawing.new("Text"),
                 }
                 object.Box.Thickness = 1
                 object.Box.Filled = false
@@ -522,34 +573,59 @@ Track(RunService.RenderStepped:Connect(function()
                 object.Distance.Size = 12
                 object.Distance.Center = true
                 object.Tracer.Thickness = 1
+                object.HealthBar.Thickness = 2
+                object.HealthBarOutline.Thickness = 4
+                object.HealthText.Size = 12
+                object.HealthText.Center = true
                 ESPObjects[player] = object
             end
 
             if head and root and humanoid then
                 local point, visible = Camera:WorldToViewportPoint(head.Position)
                 local rootPoint = Camera:WorldToViewportPoint(root.Position)
-                if visible then
+                local lineOfSight = not Config.espVisibility or HasLineOfSight(head, character)
+                if visible and point.Z > 0 and lineOfSight then
                     local scale = 1 / math.max(point.Z, 1)
                     local size = Vector2.new(42 / scale, 68 / scale)
+                    local healthRatio = humanoid.Health / math.max(humanoid.MaxHealth, 1)
+                    local healthColor = Color3.fromHSV(math.clamp(healthRatio, 0, 1) * 0.34, 1, 1)
                     object.Box.Visible = Config.boxes
                     object.Box.Position = Vector2.new(point.X - size.X * 0.5, point.Y - size.Y * 0.5)
                     object.Box.Size = size
-                    object.Box.Color = Color3.fromRGB(145, 115, 255)
+                    object.Box.Color = healthColor
 
                     object.Name.Visible = Config.names
                     object.Name.Text = player.DisplayName
                     object.Name.Position = Vector2.new(point.X, point.Y - size.Y * 0.5 - 18)
-                    object.Name.Color = Color3.new(1, 1, 1)
+                    object.Name.Color = healthColor
 
                     object.Distance.Visible = Config.names
                     object.Distance.Text = tostring(math.floor((rootPoint.Z))) .. " studs"
                     object.Distance.Position = Vector2.new(point.X, point.Y + size.Y * 0.5 + 4)
-                    object.Distance.Color = Color3.fromRGB(200, 204, 220)
+                    object.Distance.Color = healthColor
 
                     object.Tracer.Visible = Config.tracers
                     object.Tracer.From = Vector2.new(Camera.ViewportSize.X * 0.5, Camera.ViewportSize.Y)
                     object.Tracer.To = Vector2.new(rootPoint.X, rootPoint.Y)
-                    object.Tracer.Color = Color3.fromRGB(145, 115, 255)
+                    object.Tracer.Color = healthColor
+
+                    local left = point.X - size.X * 0.5
+                    local top = point.Y - size.Y * 0.5
+                    local bottom = point.Y + size.Y * 0.5
+                    object.HealthBar.Visible = Config.espHealth
+                    object.HealthBar.From = Vector2.new(left - 8, bottom)
+                    object.HealthBar.To = Vector2.new(left - 8, bottom - size.Y * healthRatio)
+                    object.HealthBar.Color = healthColor
+
+                    object.HealthBarOutline.Visible = Config.espHealth
+                    object.HealthBarOutline.From = Vector2.new(left - 8, bottom + 2)
+                    object.HealthBarOutline.To = Vector2.new(left - 8, top - 2)
+                    object.HealthBarOutline.Color = Color3.new(0, 0, 0)
+
+                    object.HealthText.Visible = Config.espHealth
+                    object.HealthText.Text = tostring(math.floor(humanoid.Health))
+                    object.HealthText.Position = Vector2.new(left - 21, bottom - size.Y * healthRatio)
+                    object.HealthText.Color = healthColor
                 else
                     for _, drawing in pairs(object) do drawing.Visible = false end
                 end
@@ -573,7 +649,7 @@ RefreshCharacter()
 pcall(function()
     game:GetService("StarterGui"):SetCore("SendNotification", {
         Title = "Nobulem Universal",
-        Text = "Loaded  |  RightControl",
+        Text = "Loaded  |  Insert",
         Duration = 5,
     })
 end)
