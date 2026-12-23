@@ -4,6 +4,14 @@ This repository contains the original Nobulem loader and key system.
 
 ## Usage
 
+Run the keyless awesome UI:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/main/awesome.lua"))()
+```
+
+It includes speed, jump, noclip, infinite jump and fullbright toggles. Press `RightControl` to open or close it.
+
 For your own Luarmor script, use `own-luarmor-loader.lua`:
 
 ```lua
