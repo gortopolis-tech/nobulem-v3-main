@@ -4,7 +4,7 @@ local LoaderEnv = getgenv()
 local Url = type(Passed) == "string" and Passed
     or (type(Passed) == "table" and Passed.ScriptUrl)
     or LoaderEnv.NobulemScriptUrl
-    or "https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/main/script.lua?v=20261223"
+    or "https://raw.githubusercontent.com/gortopolis-tech/nobulem-v3-main/main/script.lua?v=4a2a45e"
 
 if type(Url) ~= "string" or Url == "" then
     error("NobulemScriptUrl is required.", 0)
