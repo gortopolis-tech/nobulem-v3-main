@@ -13,6 +13,15 @@ local VirtualUser = game:GetService("VirtualUser")
 local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
+local OriginalCameraFOV = Camera and Camera.FieldOfView or 70
+local OriginalGravity = Workspace.Gravity
+local OriginalLighting = {
+    ClockTime = Lighting.ClockTime,
+    Brightness = Lighting.Brightness,
+    Ambient = Lighting.Ambient,
+    OutdoorAmbient = Lighting.OutdoorAmbient,
+    FogEnd = Lighting.FogEnd,
+}
 
 local Config = {
     speed = false,
@@ -53,6 +62,7 @@ local BodyGyro
 local CollisionStates = {}
 local ESPObjects = {}
 local Connections = {}
+local Active = true
 
 local function Track(connection)
     table.insert(Connections, connection)
@@ -147,11 +157,11 @@ local function SetFullbright(enabled)
         Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
         Lighting.FogEnd = 100000
     else
-        Lighting.Brightness = 1
-        Lighting.ClockTime = 12
-        Lighting.Ambient = Color3.fromRGB(127, 127, 127)
-        Lighting.OutdoorAmbient = Color3.fromRGB(127, 127, 127)
-        Lighting.FogEnd = 100000
+        Lighting.Brightness = OriginalLighting.Brightness
+        Lighting.ClockTime = OriginalLighting.ClockTime
+        Lighting.Ambient = OriginalLighting.Ambient
+        Lighting.OutdoorAmbient = OriginalLighting.OutdoorAmbient
+        Lighting.FogEnd = OriginalLighting.FogEnd
     end
 end
 
@@ -251,6 +261,50 @@ local Gui = New("ScreenGui", {
 }, GuiParent)
 G.NobulemUniversalGui = Gui
 
+local function DisableScript()
+    if not Active then return end
+    Active = false
+
+    Config.speed = false
+    Config.jump = false
+    Config.noclip = false
+    Config.infiniteJump = false
+    Config.fly = false
+    Config.esp = false
+    Config.fullbright = false
+    Config.aimAssist = false
+    Config.antiAfk = false
+
+    SetFly(false)
+    RestoreCollision()
+    SetFullbright(false)
+
+    if Humanoid then
+        Humanoid.WalkSpeed = 16
+        Humanoid.UseJumpPower = true
+        Humanoid.JumpPower = 50
+    end
+
+    if Camera then Camera.FieldOfView = OriginalCameraFOV end
+    Workspace.Gravity = OriginalGravity
+
+    for _, object in pairs(ESPObjects) do
+        for _, drawing in pairs(object) do
+            pcall(function() drawing:Remove() end)
+        end
+    end
+    table.clear(ESPObjects)
+
+    for _, connection in ipairs(Connections) do
+        pcall(function() connection:Disconnect() end)
+    end
+    table.clear(Connections)
+
+    G.NobulemUniversalGui = nil
+    G.NobulemUniversalLoaded = false
+    Gui:Destroy()
+end
+
 pcall(function()
     if protectgui then protectgui(Gui) end
 end)
@@ -281,6 +335,19 @@ local Title = New("TextLabel", {
     TextColor3 = Color3.fromRGB(246, 248, 255),
     TextSize = 16,
 }, Nav)
+
+local DisableButton = New("TextButton", {
+    Position = UDim2.new(0, 12, 1, -54),
+    Size = UDim2.new(1, -24, 0, 38),
+    BackgroundColor3 = Color3.fromRGB(185, 54, 70),
+    BorderSizePixel = 0,
+    Font = Enum.Font.GothamBold,
+    Text = "DISABLE SCRIPT",
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    TextSize = 11,
+}, Nav)
+New("UICorner", { CornerRadius = UDim.new(0, 10) }, DisableButton)
+DisableButton.Activated:Connect(DisableScript)
 
 local Pages = {}
 local TabButtons = {}
@@ -588,7 +655,7 @@ Action(MiscPage, "SERVER HOP", "Join another server", 3, function()
 end)
 
 task.spawn(function()
-    while true do
+    while Active do
         if Config.antiAfk then
             pcall(function()
                 VirtualUser:CaptureController()
